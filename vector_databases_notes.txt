@@ -1,0 +1,9 @@
+Vector Databases & Semantic Similarity Notes
+
+A vector database indexes high-dimensional embeddings so applications can perform fast nearest-neighbor search over unstructured text, images, or audio.
+
+Cosine Similarity:
+Cosine similarity measures the cosine of the angle between two vectors. A score of 1.0 indicates identical direction, 0.0 indicates orthogonal vectors, and -1.0 indicates opposite direction. Unlike Euclidean distance, cosine similarity is invariant to vector magnitude when vectors are L2-normalized.
+
+Hybrid Search:
+Dense embeddings excel at semantic matching (for example, matching "WFH" with "remote work"), while sparse keyword matching excels at exact identifiers such as error codes (ERR_409), product SKUs, or proper nouns. Combining both signals in a hybrid retriever consistently improves retrieval quality.

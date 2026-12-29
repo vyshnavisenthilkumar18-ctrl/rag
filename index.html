@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat With Your Documents — Module 04 RAG</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #18223d;
+      --border: #263357;
+      --text: #e6ecff;
+      --muted: #96a4c9;
+      --accent: #6c8cff;
+      --accent-2: #22d3ee;
+      --success: #34d399;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162144 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    .pipeline-flow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--accent-2);
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(108, 140, 255, 0.14);
+      border: 1px solid rgba(108, 140, 255, 0.35);
+      color: var(--text);
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
+      padding: 16px 24px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h2 { margin: 0; font-size: 0.98rem; color: var(--text); }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    button {
+      background: linear-gradient(135deg, var(--accent), #4f6ef7);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button.danger {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .doc-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 120px);
+      min-height: 520px;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-right: 4px;
+    }
+    .msg {
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.5;
+      font-size: 0.92rem;
+      max-width: 90%;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(108, 140, 255, 0.2);
+      border: 1px solid rgba(108, 140, 255, 0.45);
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+    .citations {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .citation-item {
+      background: rgba(11, 16, 32, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .citation-item strong { color: var(--accent-2); }
+    .trace {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--success);
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    label { font-size: 0.76rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Chat With Your Documents</h1>
+      <p id="statusBar">Connecting to RAG pipeline...</p>
+    </div>
+    <div class="pipeline-flow">
+      <span class="pill">Document</span> →
+      <span class="pill">Chunking</span> →
+      <span class="pill">Embeddings</span> →
+      <span class="pill">Vector DB</span> →
+      <span class="pill">Retrieval</span> →
+      <span class="pill">LLM</span> →
+      <span class="pill">Answer</span>
+    </div>
+  </header>
+
+  <main>
+    <aside class="card">
+      <h2>1. Knowledge Base</h2>
+      <div class="row">
+        <button class="secondary" onclick="loadSamples()" style="width:100%">Load Sample Docs</button>
+      </div>
+
+      <div>
+        <label for="fileInput">Upload File (.txt, .md, .json, .csv)</label>
+        <input id="fileInput" type="file" accept=".txt,.md,.markdown,.json,.csv" onchange="uploadSelectedFile(event)" />
+      </div>
+
+      <div>
+        <label for="docTitle">Or Paste Document Text</label>
+        <input id="docTitle" type="text" placeholder="Filename (e.g. notes.md)" />
+      </div>
+      <textarea id="docContent" placeholder="Paste document text here..."></textarea>
+      <button onclick="ingestPastedText()">Index Document</button>
+
+      <h2>2. Indexed Documents (<span id="docCount">0</span>)</h2>
+      <div id="docList" class="doc-list">
+        <div class="muted">No documents indexed yet.</div>
+      </div>
+
+      <h2>3. Retrieval Quality</h2>
+      <div class="controls-grid">
+        <div>
+          <label for="topK">Top K Chunks</label>
+          <input id="topK" type="number" min="1" max="12" value="4" />
+        </div>
+        <div>
+          <label for="minScore">Min Score</label>
+          <input id="minScore" type="number" min="0" max="1" step="0.02" value="0.08" />
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input id="useHybrid" type="checkbox" checked style="width:auto;" />
+        Enable Hybrid Re-ranking (Vector + Keyword)
+      </label>
+    </aside>
+
+    <section class="card chat-panel">
+      <h2>4. Ask Questions (Grounded & Cited)</h2>
+      <div id="chatMessages" class="chat-messages">
+        <div class="msg assistant">
+          Welcome! Load the sample documents or upload your own files on the left, then ask any question. Every answer is grounded in retrieved chunks with similarity scores and citations.
+        </div>
+      </div>
+      <form class="row" onsubmit="sendQuestion(event)">
+        <input id="questionInput" type="text" placeholder="Ask something about your documents..." required />
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    async function refreshState() {
+      const [healthRes, docsRes] = await Promise.all([
+        fetch('/api/health'),
+        fetch('/api/documents')
+      ]);
+      const health = await healthRes.json();
+      const docsData = await docsRes.json();
+
+      document.getElementById('statusBar').textContent =
+        `Embedder: ${health.embedder} | LLM: ${health.llm} | Chunks: ${health.stats.chunks}`;
+      document.getElementById('docCount').textContent = docsData.documents.length;
+
+      const listEl = document.getElementById('docList');
+      if (!docsData.documents.length) {
+        listEl.innerHTML = '<div class="muted">No documents indexed yet.</div>';
+        return;
+      }
+      listEl.innerHTML = docsData.documents.map(doc => `
+        <div class="doc-item">
+          <div>
+            <strong>${escapeHtml(doc.filename)}</strong>
+            <div class="muted">${doc.chunk_count} chunks · ${doc.char_count} chars</div>
+          </div>
+          <button class="danger" onclick="deleteDoc('${doc.doc_id}')">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    async function loadSamples() {
+      await fetch('/api/documents/load-samples', { method: 'POST' });
+      await refreshState();
+      appendMessage('assistant', 'Loaded sample documents into the Vector DB. Try asking: "How does RAG reduce hallucinations?" or "What is the remote work stipend?"');
+    }
+
+    async function uploadSelectedFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const content = await file.text();
+      await indexDocument(file.name, content);
+      event.target.value = '';
+    }
+
+    async function ingestPastedText() {
+      const filename = document.getElementById('docTitle').value.trim() || 'pasted_note.txt';
+      const content = document.getElementById('docContent').value.trim();
+      if (!content) return alert('Please paste some document text.');
+      await indexDocument(filename, content);
+      document.getElementById('docTitle').value = '';
+      document.getElementById('docContent').value = '';
+    }
+
+    async function indexDocument(filename, content) {
+      const res = await fetch('/api/documents/text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, content })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        return alert(err.detail || 'Failed to index document');
+      }
+      const data = await res.json();
+      await refreshState();
+      appendMessage('assistant', `Indexed "${data.report.filename}" (${data.report.chunk_count} chunks in ${data.report.duration_ms} ms).`);
+    }
+
+    async function deleteDoc(docId) {
+      await fetch(`/api/documents/${docId}`, { method: 'DELETE' });
+      await refreshState();
+    }
+
+    async function sendQuestion(event) {
+      event.preventDefault();
+      const input = document.getElementById('questionInput');
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = '';
+      appendMessage('user', question);
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          top_k: Number(document.getElementById('topK').value) || 4,
+          min_score: Number(document.getElementById('minScore').value) || 0.08,
+          use_hybrid: document.getElementById('useHybrid').checked
+        })
+      });
+      const data = await res.json();
+      appendAssistantResponse(data);
+    }
+
+    function appendMessage(role, text) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendAssistantResponse(data) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'msg assistant';
+
+      const citationsHtml = (data.citations || []).map(c => `
+        <div class="citation-item">
+          <strong>[${c.index}] ${escapeHtml(c.filename)}</strong> (chunk ${c.chunk_index}, score: ${c.score})<br/>
+          ${escapeHtml(c.excerpt)}
+        </div>
+      `).join('');
+
+      const t = data.pipeline_trace || {};
+      div.innerHTML = `
+        <div>${escapeHtml(data.answer).replace(/\n/g, '<br/>')}</div>
+        ${citationsHtml ? `<div class="citations"><strong>Retrieved Sources:</strong>${citationsHtml}</div>` : ''}
+        <div class="trace">Trace: ${(t.steps || []).join(' → ')} | ${t.retrieved_chunks || 0} chunks | Retrieval: ${t.retrieval_ms || 0} ms | LLM: ${t.generation_ms || 0} ms</div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>
